@@ -470,7 +470,8 @@ html.lb-open{overflow:hidden}
 @media (max-width:1180px){
   .nav-links{gap:18px}
   .booking-grid{grid-template-columns:1fr}
-  .booking-photo{min-height:0;aspect-ratio:16/9}
+  .booking-photo{min-height:0;align-self:start}
+  .booking-photo::before{content:"";display:block;padding-top:56.25%}
   .booking-photo img{object-position:50% 25%}
 }
 @media (max-width:1020px){
@@ -502,7 +503,7 @@ html.lb-open{overflow:hidden}
   .nav-in{gap:12px}
   .nav-toggle{flex:none}
   .nav-in>.btn{padding:10px 14px}
-  .booking-photo{aspect-ratio:4/5}
+  .booking-photo::before{padding-top:125%}
   .booking-photo img{object-position:45% 12%}
   .bento{grid-template-columns:repeat(2,minmax(0,1fr))}
   .tile-feature{grid-row:auto;min-height:300px}
