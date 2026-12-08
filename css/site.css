@@ -196,12 +196,14 @@ section{position:relative}
 .seen{display:flex;align-items:center;gap:clamp(18px,3vw,40px);padding:24px 0 24px var(--gutter);border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--ink);overflow:hidden}
 .seen-label{flex:none;margin:0;font:600 .66rem var(--f-ui);letter-spacing:.3em;text-transform:uppercase;color:var(--gold)}
 .marquee{display:flex;overflow:hidden;-webkit-mask:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
-.marquee-track{display:flex;flex:none;align-items:center;gap:18px;margin:0;padding:0 9px;list-style:none;animation:marquee 24s linear infinite}
+.marquee-track{display:flex;flex:none;align-items:center;gap:18px;margin:0;padding:0 9px;list-style:none;animation:marquee 20s linear infinite}
 /* Each network's official logo sits on its own white tile so its true colors show on the dark strip.
    --h is the logo's height in px, set per logo so wide and square logos look equally weighted. */
 .marquee-track li{flex:none;display:grid;place-items:center;height:64px;padding:0 26px;border-radius:10px;background:#fff;--s:1}
 .marquee-track img{display:block;width:auto;height:calc(var(--h) * var(--s) * 1px)}
-.marquee-track .logo-text{font:400 1.12rem/1 var(--f-display);letter-spacing:.06em;color:var(--ink);white-space:nowrap}
+/* Show logos: America's Mayor Live has its own white background; the Roseanne Barr Podcast artwork fills its tile */
+.marquee-track li.logo-snug{padding:0 14px}
+.marquee-track li.logo-full{padding:0;overflow:hidden}
 .seen:hover .marquee-track{animation-play-state:paused}
 @keyframes marquee{to{transform:translateX(-100%)}}
 
@@ -539,7 +541,6 @@ html.lb-open{overflow:hidden}
   .seen{padding-top:20px;padding-bottom:20px}
   .marquee-track{gap:12px;padding:0 6px}
   .marquee-track li{height:52px;padding:0 18px;--s:.8}
-  .marquee-track .logo-text{font-size:.95rem}
   .hero-gate{-webkit-backdrop-filter:blur(1.5px);backdrop-filter:blur(1.5px)}
   .player{gap:2px}
   .player-row{column-gap:6px}
@@ -588,5 +589,5 @@ html.lb-open{overflow:hidden}
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
   .js [data-reveal]{opacity:1;transform:none}
   /* The "As seen on" strip keeps scrolling right to left even with Reduce motion on (it still pauses on hover). */
-  .marquee-track{animation-duration:24s!important;animation-iteration-count:infinite!important}
+  .marquee-track{animation-duration:20s!important;animation-iteration-count:infinite!important}
 }
