@@ -20,7 +20,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600&family=Montserrat:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/site.css?v=202612081152">
+<link rel="stylesheet" href="css/site.css?v=202612081205">
 <script>document.documentElement.classList.add('js')</script>
 <script type="application/ld+json">
 {
@@ -77,19 +77,36 @@
   </div>
 
   <div class="hero-ui">
-    <div class="hero-controls">
-      <button class="ctl" id="soundBtn" type="button" aria-pressed="false" aria-label="Mute">
-        <svg class="i-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg>
-        <svg class="i-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="wave" d="M16.5 9.5l5 5m0-5l-5 5"/></svg>
-      </button>
-      <button class="ctl" id="replayBtn" type="button" aria-label="Replay the reel" hidden>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="wave" d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5"/></svg>
-      </button>
-      <p class="hero-credit">Oval Office photography: Abraham McNatt</p>
-    </div>
     <a class="scroll-cue" href="#book" aria-label="Scroll to booking"><span>Scroll</span><i></i></a>
+    <div class="player" id="player" role="group" aria-label="Video controls">
+      <input class="seek" id="seekBar" type="range" min="0" max="1000" step="1" value="0" aria-label="Seek" aria-valuetext="0:00 of 1:00">
+      <div class="player-row">
+        <button class="ctl ctl-play" id="playBtn" type="button" aria-label="Play">
+          <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>
+          <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"/></svg>
+        </button>
+        <button class="ctl" id="backBtn" type="button" aria-label="Back 10 seconds">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path class="wave" d="M5.2 13A7 7 0 1 0 7.3 7"/><path class="wave" d="M7.6 3.2 7.2 7.3l4.1.4"/><text x="12.6" y="15.6" text-anchor="middle">10</text></svg>
+        </button>
+        <button class="ctl" id="fwdBtn" type="button" aria-label="Forward 10 seconds">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path class="wave" d="M18.8 13A7 7 0 1 1 16.7 7"/><path class="wave" d="m16.4 3.2.4 4.1-4.1.4"/><text x="11.4" y="15.6" text-anchor="middle">10</text></svg>
+        </button>
+        <div class="vol">
+          <button class="ctl" id="soundBtn" type="button" aria-pressed="false" aria-label="Mute">
+            <svg class="i-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg>
+            <svg class="i-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="wave" d="M16.5 9.5l5 5m0-5l-5 5"/></svg>
+          </button>
+          <input class="vol-range" id="volBar" type="range" min="0" max="1" step="0.05" value="1" aria-label="Volume">
+        </div>
+        <span class="time" id="timeLabel" aria-hidden="true">0:00 / 1:00</span>
+        <p class="hero-credit">Oval Office photography: Abraham McNatt</p>
+        <button class="ctl" id="fsBtn" type="button" aria-label="Full screen">
+          <svg class="i-expand" viewBox="0 0 24 24" aria-hidden="true"><path class="wave" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+          <svg class="i-collapse" viewBox="0 0 24 24" aria-hidden="true"><path class="wave" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>
+        </button>
+      </div>
+    </div>
   </div>
-  <div class="hero-progress" aria-hidden="true"><span id="reelProgress"></span></div>
 </section>
 
 <!-- ============ BOOKING ============ -->
@@ -396,8 +413,8 @@
   <div class="modal-shell" id="modalShell"></div>
 </dialog>
 
-<script src="js/config.js?v=202612081152"></script>
-<script src="js/forms.js?v=202612081152"></script>
-<script src="js/site.js?v=202612081152"></script>
+<script src="js/config.js?v=202612081205"></script>
+<script src="js/forms.js?v=202612081205"></script>
+<script src="js/site.js?v=202612081205"></script>
 </body>
 </html>

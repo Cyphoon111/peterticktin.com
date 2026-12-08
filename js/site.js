@@ -16,38 +16,90 @@
 
   var yr = $("#year"); if (yr) yr.textContent = new Date().getFullYear();
 
+  // Jump to the top without the smooth-scroll animation.
+  function jumpTop() {
+    var r = document.documentElement, sb = r.style.scrollBehavior;
+    r.style.scrollBehavior = "auto";
+    window.scrollTo(0, 0);
+    r.style.scrollBehavior = sb;
+  }
+  // A refresh always starts at the very top of the site, even if the address ends in #section.
+  // (A first visit through a link to a section still goes to that section.)
+  if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+  var navEntry = performance.getEntriesByType ? performance.getEntriesByType("navigation")[0] : null;
+  var isReload = navEntry ? navEntry.type === "reload" : !!(performance.navigation && performance.navigation.type === 1);
+  if (isReload && location.hash) history.replaceState(null, "", location.pathname + location.search);
+  if (isReload || !location.hash) {
+    jumpTop();
+    window.addEventListener("load", function () { jumpTop(); requestAnimationFrame(jumpTop); });
+  }
+
   /* =========================================================
      HERO REEL: starts with sound. Browsers only allow sound
      after the visitor interacts with the page, so when the
      unmuted start is refused we show a "Play with sound" screen
      and start the reel from 0:00 with sound on the first click.
      ========================================================= */
-  var hero = $("#top"), reel = $("#reel"), gate = $("#heroGate");
-  var soundBtn = $("#soundBtn"), replayBtn = $("#replayBtn"), bar = $("#reelProgress");
-  var rs = { autoPaused: false, hiddenPaused: false, fading: null };
+  var hero = $("#top"), reel = $("#reel"), gate = $("#heroGate"), player = $("#player");
+  var playBtn = $("#playBtn"), backBtn = $("#backBtn"), fwdBtn = $("#fwdBtn"), soundBtn = $("#soundBtn");
+  var volBar = $("#volBar"), seekBar = $("#seekBar"), timeLabel = $("#timeLabel"), fsBtn = $("#fsBtn");
+  var rs = { autoPaused: false, hiddenPaused: false, fading: null, seeking: false, userVol: 1, idle: null, heroRatio: 1 };
+  var finePointer = window.matchMedia("(hover: hover) and (pointer: fine)");
+  var touchLandscape = window.matchMedia("(orientation: landscape) and (hover: none) and (pointer: coarse)");
 
   function pickSource() {
     var w = window.innerWidth * (window.devicePixelRatio || 1);
     reel.src = w >= 1500 ? reel.getAttribute("data-src-hd") : reel.getAttribute("data-src-sd");
   }
-  function soundUI() {
-    soundBtn.setAttribute("aria-pressed", reel.muted ? "true" : "false");
-    soundBtn.setAttribute("aria-label", reel.muted ? "Turn sound on" : "Mute");
+  function fmt(s) { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2); }
+  function updateTime() {
+    var d = reel.duration || 0, t = reel.currentTime || 0;
+    if (!rs.seeking) seekBar.value = d ? Math.round(t / d * 1000) : 0;
+    seekBar.style.setProperty("--p", (seekBar.value / 10) + "%");
+    var shown = rs.seeking ? seekBar.value / 1000 * d : t;
+    timeLabel.textContent = fmt(shown) + " / " + fmt(d || 60);
+    seekBar.setAttribute("aria-valuetext", fmt(shown) + " of " + fmt(d || 60));
   }
-  function showGate() { gate.hidden = false; hero.classList.add("is-gated"); }
+  function playUI() {
+    var playing = !reel.paused && !reel.ended;
+    playBtn.classList.toggle("is-playing", playing);
+    playBtn.setAttribute("aria-label", playing ? "Pause" : "Play");
+    hero.classList.toggle("is-paused", !playing);
+  }
+  function soundUI() {
+    var off = reel.muted || rs.userVol === 0;
+    soundBtn.setAttribute("aria-pressed", off ? "true" : "false");
+    soundBtn.setAttribute("aria-label", off ? "Turn sound on" : "Mute");
+    var v = off ? 0 : rs.userVol;
+    volBar.value = v;
+    volBar.style.setProperty("--p", (v * 100) + "%");
+  }
+  function showGate() { gate.hidden = false; hero.classList.add("is-gated"); hero.classList.remove("ui-idle"); }
   function hideGate() { gate.hidden = true; hero.classList.remove("is-gated"); }
   function playWithSound(fromStart) {
     if (fromStart) { try { reel.currentTime = 0; } catch (e) {} }
+    rs.autoPaused = false;
     reel.muted = false;
-    reel.volume = 1;
-    replayBtn.hidden = true;
+    if (rs.userVol === 0) rs.userVol = 1;
+    reel.volume = rs.userVol;
     var p = reel.play();
     if (p && typeof p.then === "function") {
-      p.then(function () { hideGate(); soundUI(); }).catch(function (err) {
+      p.then(function () { hideGate(); soundUI(); poke(); }).catch(function (err) {
         if (err && err.name === "AbortError") return;
         showGate();
       });
     } else { hideGate(); soundUI(); }
+  }
+  function togglePlay() {
+    if (!gate.hidden) { playWithSound(true); return; }
+    if (reel.paused || reel.ended) { rs.autoPaused = false; clearInterval(rs.fading); reel.volume = rs.userVol; reel.play().catch(function () {}); }
+    else { rs.autoPaused = false; reel.pause(); }
+  }
+  function skip(sec) {
+    var d = reel.duration || 0;
+    if (!d) return;
+    reel.currentTime = Math.min(Math.max(0, reel.currentTime + sec), d);
+    updateTime();
   }
   function fadeTo(target, ms, done) {
     clearInterval(rs.fading);
@@ -59,49 +111,160 @@
     }, 30);
   }
   function tick() {
-    if (reel.duration) bar.style.width = (reel.currentTime / reel.duration * 100) + "%";
+    updateTime();
     if (!reel.paused) requestAnimationFrame(tick);
   }
 
-  if (hero && reel) {
+  // The controls fade away after a few seconds of playback without mouse or touch activity.
+  function poke() {
+    hero.classList.remove("ui-idle");
+    clearTimeout(rs.idle);
+    if (reel.paused || !gate.hidden) return;
+    rs.idle = setTimeout(function () {
+      if (reel.paused || rs.seeking || player.contains(document.activeElement)) return;
+      hero.classList.add("ui-idle");
+    }, 2800);
+  }
+
+  // Full screen: the whole hero (with these controls) where the browser allows it; on iPhone, the
+  // system video player, which is the only full-screen mode iPhone Safari offers.
+  function fsElement() { return document.fullscreenElement || document.webkitFullscreenElement || null; }
+  function canFsHero() {
+    return !!(document.fullscreenEnabled || document.webkitFullscreenEnabled) && !!(hero.requestFullscreen || hero.webkitRequestFullscreen);
+  }
+  function fsUI() {
+    var on = fsElement() === hero;
+    hero.classList.toggle("is-fs", on);
+    fsBtn.setAttribute("aria-label", on ? "Exit full screen" : "Full screen");
+  }
+  function exitFs() {
+    var x = document.exitFullscreen || document.webkitExitFullscreen;
+    if (fsElement() && x) { var r = x.call(document); if (r && r.catch) r.catch(function () {}); }
+  }
+  function toggleFs() {
+    if (fsElement()) { exitFs(); return; }
+    if (canFsHero()) {
+      var r = (hero.requestFullscreen || hero.webkitRequestFullscreen).call(hero);
+      var lock = function () {
+        // Phones and tablets: turn to landscape while in full screen, where the browser supports it.
+        if (screen.orientation && screen.orientation.lock && !finePointer.matches) screen.orientation.lock("landscape").catch(function () {});
+      };
+      if (r && r.then) r.then(lock).catch(function () {}); else lock();
+    } else if (reel.webkitEnterFullscreen) {
+      try { reel.webkitEnterFullscreen(); } catch (e) {}
+    }
+  }
+
+  if (hero && reel && player) {
     pickSource();
-    reel.addEventListener("play", function () { requestAnimationFrame(tick); });
+
+    // iPhone and iPad keep video volume fixed (the hardware buttons control it), so hide the slider there.
+    var v0 = reel.volume; try { reel.volume = 0.5; } catch (e) {}
+    if (reel.volume !== 0.5) volBar.hidden = true;
+    try { reel.volume = v0; } catch (e) {}
+    if (!canFsHero() && !reel.webkitEnterFullscreen) fsBtn.hidden = true;
+
+    reel.addEventListener("play", function () { playUI(); poke(); requestAnimationFrame(tick); });
+    reel.addEventListener("pause", function () { playUI(); poke(); updateTime(); });
+    ["timeupdate", "seeked", "loadedmetadata", "durationchange"].forEach(function (ev) { reel.addEventListener(ev, updateTime); });
+    reel.addEventListener("volumechange", soundUI);
     // When the reel ends, rewind to the opening frame and bring back the centered play screen.
     reel.addEventListener("ended", function () {
       try { reel.currentTime = 0; } catch (e) {}
-      bar.style.width = "0%";
-      replayBtn.hidden = true;
+      updateTime();
+      playUI();
+      exitFs();
       showGate();
     });
-    reel.addEventListener("volumechange", soundUI);
 
     gate.addEventListener("click", function () { playWithSound(true); });
-    replayBtn.addEventListener("click", function () { playWithSound(true); });
+    playBtn.addEventListener("click", togglePlay);
+    backBtn.addEventListener("click", function () { skip(-10); poke(); });
+    fwdBtn.addEventListener("click", function () { skip(10); poke(); });
+    fsBtn.addEventListener("click", function () { toggleFs(); poke(); });
     soundBtn.addEventListener("click", function () {
-      reel.muted = !reel.muted;
-      if (!reel.muted) { reel.volume = 1; if (reel.paused && !reel.ended) reel.play().catch(function () {}); }
+      if (reel.muted || rs.userVol === 0) {
+        if (rs.userVol === 0) rs.userVol = 1;
+        reel.muted = false;
+        reel.volume = rs.userVol;
+      } else {
+        reel.muted = true;
+      }
+      soundUI();
+      poke();
     });
+    volBar.addEventListener("input", function () {
+      rs.userVol = +volBar.value;
+      clearInterval(rs.fading);
+      reel.volume = rs.userVol;
+      reel.muted = rs.userVol === 0;
+      soundUI();
+      poke();
+    });
+    seekBar.addEventListener("input", function () {
+      rs.seeking = true;
+      var d = reel.duration || 0;
+      if (d) reel.currentTime = seekBar.value / 1000 * d;
+      updateTime();
+      poke();
+    });
+    seekBar.addEventListener("change", function () { rs.seeking = false; updateTime(); poke(); });
+
+    // Clicking the picture pauses or plays (mouse); a tap first brings the controls back (touch).
+    reel.addEventListener("click", function () {
+      if (finePointer.matches || !hero.classList.contains("ui-idle")) togglePlay();
+      poke();
+    });
+    reel.addEventListener("dblclick", function () { if (finePointer.matches) toggleFs(); });
+    hero.addEventListener("mousemove", poke);
+    hero.addEventListener("touchstart", poke, { passive: true });
+    player.addEventListener("focusin", poke);
+    document.addEventListener("fullscreenchange", fsUI);
+    document.addEventListener("webkitfullscreenchange", fsUI);
+
+    // Keyboard: Space or K plays and pauses, the arrow keys (or J and L) jump 10 seconds, M mutes, F goes full screen.
     document.addEventListener("keydown", function (e) {
-      if (gate.hidden || (e.key !== "Enter" && e.key !== " ")) return;
-      if (window.scrollY > hero.offsetHeight * 0.5) return;
-      if (e.target && /^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(e.target.tagName) && e.target !== $("#gatePlay")) return;
-      e.preventDefault();
-      playWithSound(true);
+      if (e.metaKey || e.ctrlKey || e.altKey || document.querySelector("dialog[open]")) return;
+      var t = e.target, k = e.key;
+      if (t && (/^(TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)) return;
+      if (t && t.tagName === "INPUT" && t !== seekBar && t !== volBar) return;
+      if (window.scrollY > hero.offsetHeight * 0.5 && !fsElement()) return;
+      if (!gate.hidden) {
+        if (k !== "Enter" && k !== " ") return;
+        if (t && /^(BUTTON|A)$/.test(t.tagName) && t !== $("#gatePlay")) return;
+        e.preventDefault();
+        playWithSound(true);
+        return;
+      }
+      if (k === " " || k === "k" || k === "K") {
+        if (t && /^(BUTTON|A)$/.test(t.tagName)) return;
+        e.preventDefault(); togglePlay();
+      } else if (k === "ArrowLeft" || k === "j" || k === "J") {
+        if (t === seekBar || t === volBar) return;
+        e.preventDefault(); skip(-10);
+      } else if (k === "ArrowRight" || k === "l" || k === "L") {
+        if (t === seekBar || t === volBar) return;
+        e.preventDefault(); skip(10);
+      } else if (k === "m" || k === "M") { soundBtn.click(); }
+      else if (k === "f" || k === "F") { toggleFs(); }
+      else return;
+      poke();
     });
 
     // Pause with a short fade when the reel scrolls out of view; resume when it comes back.
     if ("IntersectionObserver" in window) {
       new IntersectionObserver(function (entries) {
         var en = entries[0];
+        rs.heroRatio = en.intersectionRatio;
         if (en.intersectionRatio < 0.3) {
-          if (!reel.paused) {
+          if (!reel.paused && !fsElement()) {
             rs.autoPaused = true;
             fadeTo(0, 350, function () { reel.pause(); });
           }
         } else if (rs.autoPaused && !reel.ended && gate.hidden) {
           rs.autoPaused = false;
           clearInterval(rs.fading);
-          reel.play().then(function () { fadeTo(1, 500); }).catch(function () {});
+          reel.play().then(function () { fadeTo(rs.userVol, 500); }).catch(function () {});
         }
       }, { threshold: [0, 0.3, 0.6] }).observe(hero);
     }
@@ -110,9 +273,125 @@
       else if (!document.hidden && rs.hiddenPaused) { rs.hiddenPaused = false; if (!rs.autoPaused) reel.play().catch(function () {}); }
     });
 
+    // Phone or tablet turned sideways while the reel is on screen: bring the reel to the top so it fills the screen.
+    var onTurn = function () {
+      if (touchLandscape.matches && rs.heroRatio >= 0.3 && !fsElement()) {
+        setTimeout(jumpTop, 250);
+      }
+    };
+    if (touchLandscape.addEventListener) touchLandscape.addEventListener("change", onTurn);
+    else if (touchLandscape.addListener) touchLandscape.addListener(onTurn);
+
     if (reduceMotion) showGate(); else playWithSound(false);
     soundUI();
+    playUI();
+    updateTime();
+    fsUI();
   }
+
+
+  /* ================= PHOTO VIEWER =================
+     Photos in "From cadets to the Oval Office" and "A commanding presence" open full size
+     on click or tap. Arrows, swipe or the arrow keys move between photos; Esc, the close
+     button, a tap outside the photo or a swipe down closes it. Credits travel with the photo. */
+  (function () {
+    var sets = ["#friendship", "#stage"].map(function (sel) { return $$(sel + " figure img"); }).filter(function (s) { return s.length; });
+    if (!sets.length) return;
+
+    var lb = el("dialog", "lightbox");
+    lb.id = "lightbox";
+    lb.setAttribute("aria-label", "Photo viewer");
+    lb.innerHTML =
+      '<button class="lb-btn lb-close" type="button" aria-label="Close photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' +
+      '<button class="lb-btn lb-nav lb-prev" type="button" aria-label="Previous photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>' +
+      '<figure class="lb-figure"><img class="lb-img" alt=""><figcaption class="lb-cap"><span class="lb-title"></span><span class="lb-credit"></span><span class="lb-count"></span></figcaption></figure>' +
+      '<button class="lb-btn lb-nav lb-next" type="button" aria-label="Next photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>';
+    document.body.appendChild(lb);
+    var lbImg = $(".lb-img", lb), lbTitle = $(".lb-title", lb), lbCredit = $(".lb-credit", lb), lbCount = $(".lb-count", lb);
+    var lbFig = $(".lb-figure", lb), lbPrev = $(".lb-prev", lb), lbNext = $(".lb-next", lb);
+    var cur = [], idx = 0, returnTo = null;
+
+    function captionFor(img) {
+      var fig = img.closest("figure"), cap = fig.querySelector("figcaption"), cr = fig.querySelector(".credit");
+      var title = "";
+      if (cap && !cap.classList.contains("credit")) {
+        var c = cap.cloneNode(true);
+        $$(".credit", c).forEach(function (n) { n.parentNode.removeChild(n); });
+        title = c.textContent.trim();
+      }
+      if (!title) {
+        var tl = fig.closest(".tl");
+        if (tl) {
+          var y = $(".tl-year", tl), h = $("h3", tl);
+          title = [y && y.textContent.trim(), h && h.textContent.trim()].filter(Boolean).join(" · ");
+        }
+      }
+      return { title: title || img.alt, credit: cr ? cr.textContent.trim() : "" };
+    }
+    function show(i) {
+      idx = (i + cur.length) % cur.length;
+      var img = cur[idx], c = captionFor(img);
+      lbImg.src = img.currentSrc || img.src;
+      lbImg.alt = img.alt;
+      lbTitle.textContent = c.title;
+      lbCredit.textContent = c.credit;
+      lbCredit.hidden = !c.credit;
+      lbCount.textContent = cur.length > 1 ? (idx + 1) + " / " + cur.length : "";
+      lbPrev.hidden = lbNext.hidden = cur.length < 2;
+    }
+    function open(set, i) {
+      cur = set;
+      returnTo = document.activeElement;
+      show(i);
+      document.documentElement.classList.add("lb-open");
+      if (typeof lb.showModal === "function") lb.showModal(); else lb.setAttribute("open", "");
+      $(".lb-close", lb).focus({ preventScroll: true });
+    }
+    function close() { if (lb.open) { if (typeof lb.close === "function") lb.close(); else { lb.removeAttribute("open"); onClosed(); } } }
+    function onClosed() {
+      document.documentElement.classList.remove("lb-open");
+      lbImg.removeAttribute("src");
+      if (returnTo && returnTo.focus) returnTo.focus({ preventScroll: true });
+    }
+    lb.addEventListener("close", onClosed);
+    $(".lb-close", lb).addEventListener("click", close);
+    lbPrev.addEventListener("click", function () { show(idx - 1); });
+    lbNext.addEventListener("click", function () { show(idx + 1); });
+    // A click or tap outside the photo and its controls closes the viewer.
+    lb.addEventListener("click", function (e) { if (e.target === lb || e.target === lbFig) close(); });
+    lb.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowLeft") { e.preventDefault(); show(idx - 1); }
+      else if (e.key === "ArrowRight") { e.preventDefault(); show(idx + 1); }
+    });
+    var t0 = null;
+    lb.addEventListener("touchstart", function (e) {
+      if (e.touches.length === 1) t0 = { x: e.touches[0].clientX, y: e.touches[0].clientY }; else t0 = null;
+    }, { passive: true });
+    lb.addEventListener("touchend", function (e) {
+      if (!t0 || !e.changedTouches.length) return;
+      var dx = e.changedTouches[0].clientX - t0.x, dy = e.changedTouches[0].clientY - t0.y;
+      t0 = null;
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.3) show(idx + (dx < 0 ? 1 : -1));
+      else if (dy > 90 && Math.abs(dy) > Math.abs(dx) * 1.3) close();
+    }, { passive: true });
+
+    sets.forEach(function (set) {
+      set.forEach(function (img, i) {
+        var fig = img.closest("figure");
+        fig.classList.add("zoomable");
+        var badge = el("span", "zoom-badge", '<svg viewBox="0 0 24 24"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg>');
+        badge.setAttribute("aria-hidden", "true");
+        fig.appendChild(badge);
+        img.setAttribute("tabindex", "0");
+        img.setAttribute("role", "button");
+        img.setAttribute("aria-label", "Expand photo: " + img.alt);
+        img.addEventListener("click", function () { open(set, i); });
+        img.addEventListener("keydown", function (e) {
+          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(set, i); }
+        });
+      });
+    });
+  })();
 
   /* ================= NAV ================= */
   var nav = $("#nav"), navToggle = $("#navToggle"), navLinks = $("#navLinks");
@@ -428,7 +707,7 @@
 
   function labelsFor(def) {
     var map = {};
-    def.steps.forEach(function (s) { s.fields.forEach(function (f) { if (f.name) map[f.name] = f.type === "consent" ? (f.name === "consent" ? "Agreed to be contacted" : "Acknowledged: not legal representation") : f.label; }); });
+    def.steps.forEach(function (s) { s.fields.forEach(function (f) { if (f.name) map[f.name] = f.type === "consent" ? (f.summary || (f.name === "consent" ? "Agreed to be contacted" : "Acknowledged")) : f.label; }); });
     return map;
   }
 

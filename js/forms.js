@@ -46,7 +46,7 @@
       kind: "honorarium application",
       eyebrow: "Honorarium appearance",
       title: "Apply for an honorarium appearance",
-      intro: "Each year Peter accepts a limited number of appearances for an honorarium, for nonprofits, schools, veterans' organizations, faith communities and civic groups. Tell us about your organization and your event.",
+      intro: "An honorarium is a steeply discounted speaking rate that Peter offers on a case-by-case basis, usually to nonprofits, schools, veterans' organizations, faith communities and civic groups. The host organization is responsible for Peter's travel and accommodations, plus a per diem. Tell us about your organization and your event.",
       steps: [
         { title: "Your organization", fields: [
           { type: "text", name: "organization", label: "Organization name", required: true, autocomplete: "organization" },
@@ -69,8 +69,10 @@
           { type: "select", name: "topic", label: "Topic of interest", required: true, options: TALKS.concat(["Open to Peter's recommendation"]) }
         ])},
         { title: "Honorarium & logistics", fields: [
+          { type: "note", text: "How an honorarium works: it is a steeply discounted rate, approved case by case. In addition to the honorarium, your organization is responsible for Peter's travel and accommodations, plus a per diem." },
           { type: "select", name: "honorarium", label: "Honorarium offered", required: true, half: true, options: ["Under $1,000", "$1,000–$2,500", "$2,500–$5,000", "$5,000–$10,000", "Over $10,000", "Not yet determined"] },
-          { type: "radio", name: "travel", label: "Travel and lodging", required: true, half: true, options: ["Fully covered", "Partly covered", "Not covered", "To be discussed"], showIf: IN_PERSON },
+          { type: "text", name: "airport", label: "Nearest major airport to the venue", optional: true, half: true, showIf: IN_PERSON },
+          { type: "consent", name: "honorarium_terms", required: true, summary: "Agreed to cover Peter's travel, accommodations and per diem (and understands the honorarium is a discounted, case-by-case rate)", label: "On behalf of my organization, I agree to cover Peter's travel, accommodations and a per diem in addition to the honorarium. I understand an honorarium is a steeply discounted rate approved case by case." },
           { type: "radio", name: "book_purchase", label: "Would your organization buy copies of What Makes Trump Tick for attendees?", required: true, options: ["Yes", "Possibly", "No"] },
           { type: "checkbox", name: "coverage", label: "Will the appearance be…", optional: true, options: ["Livestreamed", "Recorded", "Open to press", "Closed to press"] },
           { type: "text", name: "other_speakers", label: "Other confirmed speakers", optional: true },
@@ -201,7 +203,7 @@
           { type: "select", name: "budget", label: "Budget", required: true, half: true, options: ["Under $5,000", "$5,000–$15,000", "$15,000–$50,000", "$50,000 or more", "Not sure yet"] }
         ]},
         { title: "Your details", fields: contact({ orgOptional: true, extra: [
-          { type: "consent", name: "not_legal_advice", required: true, label: "I understand that consulting is not legal representation, that this form does not create an attorney–client relationship, and that I should not send confidential information through it." }
+          { type: "consent", name: "not_legal_advice", required: true, summary: "Acknowledged: not legal representation", label: "I understand that consulting is not legal representation, that this form does not create an attorney–client relationship, and that I should not send confidential information through it." }
         ]}) }
       ]
     }
