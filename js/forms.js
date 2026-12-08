@@ -183,6 +183,7 @@
     },
 
     consulting: {
+      route: "consulting", // delivered only to the consulting contact, not the booking team
       kind: "consulting request",
       eyebrow: "Consulting",
       title: "Request a consultation",

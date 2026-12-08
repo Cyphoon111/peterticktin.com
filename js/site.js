@@ -722,7 +722,8 @@
     var payload = { "Request type": inst.def.title };
     Object.keys(data).forEach(function (k) { payload[labels[k] || k] = data[k]; });
     payload["Sent from"] = location.origin + location.pathname;
-    payload._subject = "Booking request (" + inst.def.eyebrow + "): " + who + (org ? ", " + org : "");
+    payload._subject = (inst.def.route === "consulting" ? "Consulting request" : "Booking request (" + inst.def.eyebrow + ")") + ": " + who + (org ? ", " + org : "");
+    if (inst.def.route) payload._route = inst.def.route;
     if (data.email) payload._replyto = data.email;
 
     // The relay at formEndpoint adds the recipients; none are stored in the site.
