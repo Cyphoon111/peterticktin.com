@@ -137,11 +137,14 @@ section{position:relative}
 .seek:hover::-webkit-slider-thumb,.seek:active::-webkit-slider-thumb{transform:scale(1.25)}
 .seek:focus-visible,.vol-range:focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:4px}
 .hero.ui-idle{cursor:none}
-/* During playback the controls fade out when idle, but the McNatt photo credit stays on screen */
+/* During playback the controls fade out when idle. The McNatt photo credit is separate: it shows only while
+   his Oval Office photos are on screen (site.js sets .show-credit at those moments), idle or not. */
 .player .seek,.player-row>*{transition:opacity .35s,transform .35s var(--ease),visibility .35s,border-color .2s,background .2s}
 .hero.ui-idle .player{pointer-events:none}
 .hero.ui-idle .seek,.hero.ui-idle .player-row>:not(.hero-credit){opacity:0;transform:translateY(8px)}
 .hero.is-gated .player{opacity:0;visibility:hidden}
+.player-row>.hero-credit{opacity:0;visibility:hidden}
+.hero.show-credit .player-row>.hero-credit{opacity:1;visibility:visible}
 .scroll-cue{position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:10px;text-decoration:none;font:600 .62rem var(--f-ui);letter-spacing:.32em;text-transform:uppercase;color:rgba(255,255,255,.8)}
 .hero.is-gated .scroll-cue{bottom:clamp(14px,2.6vh,28px)}
 .scroll-cue i{width:1px;height:44px;background:linear-gradient(to bottom,rgba(255,255,255,.9),rgba(255,255,255,0));position:relative;overflow:hidden}

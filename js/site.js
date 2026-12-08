@@ -52,8 +52,18 @@
     reel.src = w >= 1500 ? reel.getAttribute("data-src-hd") : reel.getAttribute("data-src-sd");
   }
   function fmt(s) { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2); }
+  // Abraham McNatt's Oval Office photos are on screen at these points in the reel (seconds):
+  // "A Free Tina Peters", "Life Long Friends" and "The Good Fight". The credit shows only then.
+  var CREDIT_TIMES = [[29.8, 32.0], [42.7, 47.0], [53.4, 55.5]];
+  var creditOn = false;
+  function creditUI(t) {
+    var on = false;
+    for (var i = 0; i < CREDIT_TIMES.length; i++) { if (t >= CREDIT_TIMES[i][0] && t < CREDIT_TIMES[i][1]) { on = true; break; } }
+    if (on !== creditOn) { creditOn = on; hero.classList.toggle("show-credit", on); }
+  }
   function updateTime() {
     var d = reel.duration || 0, t = reel.currentTime || 0;
+    creditUI(t);
     if (!rs.seeking) seekBar.value = d ? Math.round(t / d * 1000) : 0;
     seekBar.style.setProperty("--p", (seekBar.value / 10) + "%");
     var shown = rs.seeking ? seekBar.value / 1000 * d : t;
