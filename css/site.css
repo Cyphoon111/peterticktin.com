@@ -557,7 +557,7 @@ html.lb-open{overflow:hidden}
   .ctl{width:36px;height:36px}
   .ctl svg{width:18px;height:18px}
   /* The "Book Peter Ticktin" card sits right under the video */
-  .booking{padding-top:12px}
+  .booking{padding-top:20px}
 }
 /* Phones and tablets turned sideways: the reel fills the screen exactly, edge to edge */
 @media (orientation:landscape) and (hover:none) and (pointer:coarse){
