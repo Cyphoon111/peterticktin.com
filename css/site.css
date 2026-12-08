@@ -87,7 +87,7 @@ section{position:relative}
 .hero{height:100vh;height:100svh;min-height:520px;width:100%;overflow:hidden;background:#000;isolation:isolate}
 .hero-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%;z-index:0}
 .hero::after{content:"";position:absolute;inset:auto 0 0;height:22%;background:linear-gradient(to top,rgba(0,0,0,.55),transparent);pointer-events:none;z-index:1}
-.hero-gate{position:absolute;inset:0;z-index:3;display:grid;place-items:center;text-align:center;background:radial-gradient(ellipse at center,rgba(5,11,22,.55) 0%,rgba(5,11,22,.86) 70%,rgba(5,11,22,.95) 100%);cursor:pointer;-webkit-backdrop-filter:blur(14px) saturate(.85);backdrop-filter:blur(14px) saturate(.85);transition:opacity .7s var(--ease),visibility .7s}
+.hero-gate{position:absolute;inset:0;z-index:3;display:grid;place-items:center;text-align:center;background:radial-gradient(ellipse at center,rgba(5,11,22,.36) 0%,rgba(5,11,22,.64) 70%,rgba(5,11,22,.8) 100%);cursor:pointer;-webkit-backdrop-filter:blur(9px) saturate(.95);backdrop-filter:blur(9px) saturate(.95);transition:opacity .7s var(--ease),visibility .7s}
 .hero-gate[hidden]{display:grid;opacity:0;visibility:hidden;pointer-events:none}
 .gate-inner{padding:24px}
 .gate-title{font:400 clamp(4.5rem,12vw,11rem)/.85 var(--f-display);letter-spacing:.02em;color:#fff;margin:0 0 clamp(28px,4vw,44px);text-shadow:0 10px 60px rgba(0,0,0,.6)}
@@ -466,4 +466,6 @@ section{position:relative}
   html{scroll-behavior:auto}
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
   .js [data-reveal]{opacity:1;transform:none}
+  /* The "As seen on" strip keeps scrolling right to left even with Reduce motion on (it still pauses on hover). */
+  .marquee-track{animation-duration:38s!important;animation-iteration-count:infinite!important}
 }

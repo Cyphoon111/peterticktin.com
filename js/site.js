@@ -66,7 +66,13 @@
   if (hero && reel) {
     pickSource();
     reel.addEventListener("play", function () { requestAnimationFrame(tick); });
-    reel.addEventListener("ended", function () { replayBtn.hidden = false; bar.style.width = "100%"; });
+    // When the reel ends, rewind to the opening frame and bring back the centered play screen.
+    reel.addEventListener("ended", function () {
+      try { reel.currentTime = 0; } catch (e) {}
+      bar.style.width = "0%";
+      replayBtn.hidden = true;
+      showGate();
+    });
     reel.addEventListener("volumechange", soundUI);
 
     gate.addEventListener("click", function () { playWithSound(true); });
