@@ -94,11 +94,43 @@
     reel.volume = rs.userVol;
     var p = reel.play();
     if (p && typeof p.then === "function") {
-      p.then(function () { hideGate(); soundUI(); poke(); }).catch(function (err) {
+      p.then(function () { hideGate(); hideCue(); soundUI(); poke(); }).catch(function (err) {
         if (err && err.name === "AbortError") return;
+        if (!fromStart && fromLink && !rs.triedMuted) { rs.triedMuted = true; playMutedWithCue(); return; }
         showGate();
       });
     } else { hideGate(); soundUI(); }
+  }
+  /* Arriving from the play button in an email or text (?play): the browser decides whether sound may start
+     by itself, and most (iPhone, Safari, a first visit in Chrome) refuse until the visitor touches the page.
+     So the reel starts at once without sound, a "Tap for sound" cue sits over it, and the first tap or
+     click anywhere restarts it from 0:00 with sound. */
+  var fromLink = /[?&]play(=|&|$)/.test(location.search), cue = $("#soundCue");
+  function hideCue() { if (cue) cue.hidden = true; hero.classList.remove("needs-sound"); }
+  function playMutedWithCue() {
+    reel.muted = true;
+    try { reel.currentTime = 0; } catch (e) {}
+    var p = reel.play();
+    var shown = function () {
+      hideGate(); soundUI(); poke();
+      if (!cue) return;
+      cue.hidden = false; hero.classList.add("needs-sound");
+      var label = cue.querySelector(".gate-label");
+      if (label) label.textContent = finePointer.matches ? "Click for sound" : "Tap for sound";
+      var first = function (e) {
+        document.removeEventListener("click", first, true);
+        document.removeEventListener("keydown", first, true);
+        if (!hero.classList.contains("needs-sound")) return;
+        var inHero = e.type === "keydown" || hero.contains(e.target);
+        if (inHero && e.type === "click") { e.preventDefault(); e.stopPropagation(); }
+        if (inHero) playWithSound(true);
+        else { reel.muted = false; if (rs.userVol === 0) rs.userVol = 1; reel.volume = rs.userVol; hideCue(); soundUI(); }
+      };
+      document.addEventListener("click", first, true);
+      document.addEventListener("keydown", first, true);
+    };
+    if (p && typeof p.then === "function") p.then(shown).catch(function () { showGate(); });
+    else shown();
   }
   function togglePlay() {
     if (!gate.hidden) { playWithSound(true); return; }
@@ -197,6 +229,7 @@
         if (rs.userVol === 0) rs.userVol = 1;
         reel.muted = false;
         reel.volume = rs.userVol;
+        hideCue();
       } else {
         reel.muted = true;
       }
@@ -292,7 +325,8 @@
     if (touchLandscape.addEventListener) touchLandscape.addEventListener("change", onTurn);
     else if (touchLandscape.addListener) touchLandscape.addListener(onTurn);
 
-    if (reduceMotion) showGate(); else playWithSound(false);
+    // reduced motion waits for a click, unless the visitor came from a play button (?play): they asked for the film
+    if (reduceMotion && !fromLink) showGate(); else playWithSound(false);
     soundUI();
     playUI();
     updateTime();
