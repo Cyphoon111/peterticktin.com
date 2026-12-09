@@ -463,7 +463,7 @@
         '<span class="talk-x" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></summary>' +
         '<div class="talk-body"><div><p>' + esc(d.p) + '</p><p class="talk-note"><strong>Ideal for:</strong> ' + esc(d.a) + '</p></div>' +
         '<div><h4>Takeaways</h4><ul>' + d.k.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + '</ul>' +
-        '<button class="btn btn-gold btn-sm" type="button" data-open-form="speaking" data-preset="' + esc(JSON.stringify({ topic: full })) + '">Request this talk</button></div></div>';
+        '<button class="btn btn-gold btn-sm" type="button" data-open-form="speaking" data-preset="' + esc(JSON.stringify({ message: "I'm interested in the talk \u201c" + full + "\u201d." })) + '">Request this talk</button></div></div>';
       talksEl.appendChild(det);
     });
   }

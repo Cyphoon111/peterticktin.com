@@ -1,5 +1,6 @@
 /* Booking form definitions. site.js renders each one as a single short page.
-   Keep every form to the basics: it should take a visitor under a minute. */
+   Keep every form to the basics: it should take a visitor under a minute.
+   TALKS holds the full talk titles that the talk cards on the page use. */
 (function () {
   var TALKS = [
     "What Makes Trump Tick: The Man I've Known Since We Were Cadets",
@@ -59,7 +60,6 @@
         phone(),
         eventDate(),
         eventLocation(),
-        { type: "select", name: "topic", label: "Topic", optional: true, options: TALKS.concat(["Open to suggestions"]) },
         message("Anything else?")
       ]
     },
