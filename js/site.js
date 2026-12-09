@@ -558,7 +558,7 @@
       if (f.type === "select") {
         ctl = "<select" + common + '><option value="" disabled selected>Select…</option>' + f.options.map(function (o) { return '<option>' + esc(o) + "</option>"; }).join("") + "</select>";
       } else if (f.type === "textarea") {
-        ctl = "<textarea" + common + ' rows="4"' + (f.maxlength ? ' maxlength="' + f.maxlength + '"' : "") + (f.placeholder ? ' placeholder="' + esc(f.placeholder) + '"' : "") + "></textarea>";
+        ctl = "<textarea" + common + ' rows="3"' + (f.maxlength ? ' maxlength="' + f.maxlength + '"' : "") + (f.placeholder ? ' placeholder="' + esc(f.placeholder) + '"' : "") + "></textarea>";
       } else {
         var type = f.type === "url" ? "url" : f.type;
         ctl = '<input type="' + type + '"' + common +
@@ -628,36 +628,32 @@
     return !msg;
   }
 
+  // Every form is one short page: no steps, no Continue button.
   function buildForm(id, def) {
-    var inst = { id: id, def: def, step: 0, done: false };
+    var inst = { id: id, def: def, done: false };
     var root = el("div", "mwrap");
-    var steps = def.steps;
     root.innerHTML =
       '<div class="mhead"><p class="eyebrow">' + esc(def.eyebrow) + '</p><h2 id="modalTitle">' + esc(def.title) + '</h2><p>' + esc(def.intro) + '</p>' +
-      '<button class="mclose" type="button" aria-label="Close form">' + ICON_X + '</button>' +
-      '<div class="msteps" aria-hidden="true">' + steps.map(function () { return "<span></span>"; }).join("") + '</div>' +
-      '<p class="mstep-label" aria-live="polite"></p></div>';
+      '<button class="mclose" type="button" aria-label="Close form">' + ICON_X + '</button></div>';
     var form = el("form", "mform"); form.noValidate = true;
     var body = el("div", "mbody");
-    steps.forEach(function (s, i) {
-      var st = el("div", "mstep"); st.setAttribute("data-step", i);
-      s.fields.forEach(function (f) { st.appendChild(renderField(id, f)); });
-      body.appendChild(st);
-    });
+    var grid = el("div", "mgrid");
+    def.fields.forEach(function (f) { grid.appendChild(renderField(id, f)); });
+    if (def.fineprint) grid.appendChild(el("p", "fineprint", esc(def.fineprint)));
+    body.appendChild(grid);
     var hp = el("div", "hp", '<label>Leave this field empty<input type="text" name="company_website" tabindex="-1" autocomplete="off"></label>');
     hp.setAttribute("aria-hidden", "true");
     body.appendChild(hp);
     var foot = el("div", "mfoot",
-      '<button class="btn btn-back" type="button">Back</button><p class="mfoot-msg" aria-live="assertive"></p><button class="btn btn-gold" type="submit">Continue</button>');
+      '<p class="mfoot-msg" aria-live="assertive"></p><button class="btn btn-gold" type="submit">Send request</button>');
     form.appendChild(body); form.appendChild(foot);
     root.appendChild(form);
     var done = el("div", "mdone"); done.hidden = true; root.appendChild(done);
 
     inst.root = root; inst.form = form; inst.body = body; inst.doneEl = done;
-    inst.back = $(".btn-back", foot); inst.next = $('[type="submit"]', foot); inst.msg = $(".mfoot-msg", foot);
+    inst.next = $('[type="submit"]', foot); inst.msg = $(".mfoot-msg", foot);
 
     $(".mclose", root).addEventListener("click", function () { dialog.close(); });
-    inst.back.addEventListener("click", function () { goTo(inst, inst.step - 1); });
     form.addEventListener("change", function (e) {
       refreshConditions(form);
       var w = e.target.closest(".field"); if (w && w.classList.contains("invalid")) checkField(w);
@@ -671,39 +667,18 @@
     });
     form.addEventListener("submit", function (e) {
       e.preventDefault();
-      var cur = $$(".mstep", form)[inst.step];
-      var bad = $$(".field", cur).filter(function (w) { return !checkField(w); });
+      if (inst.next.disabled) return;
+      var bad = $$(".field", form).filter(function (w) { return !checkField(w); });
       if (bad.length) {
         inst.msg.textContent = bad.length === 1 ? "Please fix the highlighted field." : "Please fix the " + bad.length + " highlighted fields.";
         var f = $("input:not([type=hidden]),select,textarea", bad[0]); if (f) f.focus();
         return;
       }
       inst.msg.textContent = "";
-      if (inst.step < steps.length - 1) goTo(inst, inst.step + 1); else submit(inst);
+      submit(inst);
     });
     refreshConditions(form);
-    goTo(inst, 0, true);
     return inst;
-  }
-
-  function goTo(inst, i, silent) {
-    var steps = inst.def.steps, form = inst.form;
-    if (i < 0 || i >= steps.length) return;
-    inst.step = i;
-    $$(".mstep", form).forEach(function (s, k) { s.classList.toggle("is-active", k === i); });
-    $$(".msteps span", inst.root).forEach(function (s, k) { s.className = k < i ? "done" : k === i ? "cur" : ""; });
-    $(".mstep-label", inst.root).innerHTML = "Step " + (i + 1) + " of " + steps.length + " &middot; <b>" + esc(steps[i].title) + "</b>";
-    inst.back.style.visibility = i === 0 ? "hidden" : "visible";
-    inst.next.textContent = i === steps.length - 1 ? "Send request" : "Continue";
-    inst.msg.textContent = "";
-    // carry the organization name into the contact step
-    var org = form.elements.organization, corg = form.elements.contact_organization;
-    if (org && corg && !corg.value && org.value) corg.value = org.value;
-    inst.body.scrollTop = 0;
-    if (!silent) {
-      var first = $(".mstep.is-active", form).querySelector("input:not([disabled]),select:not([disabled]),textarea:not([disabled])");
-      if (first) first.focus({ preventScroll: true });
-    }
   }
 
   function collect(form) {
@@ -717,7 +692,7 @@
 
   function labelsFor(def) {
     var map = {};
-    def.steps.forEach(function (s) { s.fields.forEach(function (f) { if (f.name) map[f.name] = f.type === "consent" ? (f.summary || (f.name === "consent" ? "Agreed to be contacted" : "Acknowledged")) : f.label; }); });
+    (def.fields || []).forEach(function (f) { if (f.name) map[f.name] = f.type === "consent" ? (f.summary || (f.name === "consent" ? "Agreed to be contacted" : "Acknowledged")) : f.label; });
     return map;
   }
 
@@ -726,11 +701,11 @@
     if (form.elements.company_website && form.elements.company_website.value) { showDone(inst, false); return; }
     var data = collect(form);
     var labels = labelsFor(inst.def);
-    var who = ((data.first_name || "") + " " + (data.last_name || "")).trim();
-    var org = data.organization || data.contact_organization || data.outlet || data.show_name || "";
+    var who = (data.name || "").trim();
+    var org = data.organization || data.outlet || data.show_name || "";
     // Readable field names in the email, in the order they appear on the form.
     var payload = { "Request type": inst.def.title };
-    Object.keys(data).forEach(function (k) { payload[labels[k] || k] = data[k]; });
+    Object.keys(data).forEach(function (k) { if (String(data[k]).trim()) payload[labels[k] || k] = data[k]; });
     payload["Sent from"] = location.origin + location.pathname;
     payload._subject = (inst.def.route === "consulting" ? "Consulting request" : "Booking request (" + inst.def.eyebrow + ")") + ": " + who + (org ? ", " + org : "");
     if (inst.def.route) payload._route = inst.def.route;
@@ -761,15 +736,13 @@
 
   function showDone(inst, preview, data) {
     data = data || {};
-    var how = { "Email": "email", "Phone call": "phone", "Text message": "text" }[data.preferred_contact] || "email";
+    var first = (data.name || "").trim().split(/\s+/)[0] || "";
     inst.form.hidden = true;
-    $(".msteps", inst.root).style.display = "none";
-    $(".mstep-label", inst.root).style.display = "none";
     inst.doneEl.hidden = false;
     inst.doneEl.innerHTML =
       '<div class="mdone-ic"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>' +
-      "<h2>Thank you" + (data.first_name ? ", " + esc(data.first_name) : "") + ".</h2>" +
-      "<p>Your " + esc(inst.def.kind) + " has been received. We'll review the details and reply by " + how + ".</p>" +
+      "<h2>Thank you" + (first ? ", " + esc(first) : "") + ".</h2>" +
+      "<p>Your " + esc(inst.def.kind) + " has been received. We'll review it and get back to you shortly.</p>" +
       (preview ? '<p class="preview-flag">Preview mode: form delivery isn\'t connected yet, so this request was not sent.</p>' : "") +
       '<button class="btn btn-dark" type="button">Close</button>';
     $(".btn", inst.doneEl).addEventListener("click", function () { dialog.close(); });
@@ -797,9 +770,9 @@
     if (preset) applyPreset(inst, preset);
     if (!dialog.open) dialog.showModal();
     document.documentElement.classList.add("modal-open");
+    inst.body.scrollTop = 0;
     setTimeout(function () {
-      var first = $(".mstep.is-active", inst.form);
-      first = first && first.querySelector("input:not([disabled]),select:not([disabled]),textarea:not([disabled])");
+      var first = inst.form.querySelector(".mgrid input:not([disabled]),.mgrid select:not([disabled]),.mgrid textarea:not([disabled])");
       if (first) first.focus({ preventScroll: true });
     }, 60);
   }
