@@ -709,6 +709,7 @@
     payload["Sent from"] = location.origin + location.pathname;
     payload._subject = (inst.def.route === "consulting" ? "Consulting request" : "Booking request (" + inst.def.eyebrow + ")") + ": " + who + (org ? ", " + org : "");
     if (inst.def.route) payload._route = inst.def.route;
+    payload._kind = inst.def.kind; // names the request in the requester's confirmation email
     if (data.email) payload._replyto = data.email;
 
     // The relay at formEndpoint adds the recipients; none are stored in the site.
